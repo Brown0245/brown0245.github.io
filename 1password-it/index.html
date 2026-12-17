@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Triage Playbook</title>
+<meta name="claude:search" content="An interactive IT support triage playbook. Pick a sample ticket and run it through six steps: classify, check risk, match a guide, decide, act and log, learn. Dark page with a white app window on a blue gradient, plus rules for using AI safely, a chart of repeat tickets and a short candidate pitch.">
+<meta name="description" content="Ken Dekpor's working prototype of an AI-assisted IT support triage playbook, built for the IT Support Engineer role.">
+<meta property="og:title" content="Every ticket closed fast, and closed safely">
+<meta property="og:type" content="website">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@300;400;500;600&display=swap">
+<style>
+/* VOICE work: a working demo for an IT Support Engineer application, in 1Password's visual language
+   IDEA the role's own job description made real: an AI-assisted triage playbook where a person decides anything risky
+   PICTURE the playbook app as a white product window on a blue gradient, like their hero screenshot
+   COLOUR near-black #1D1D21, white at 80%, 1Password blue #145FE4, white cards; route colours for decisions only. Dark single look by choice, as on their site
+   TYPE Figtree 300 for display, 400/500 for text
+   LAYOUT laptop: centred headline, then the full-width app (ticket list left, triage steps right); phone: list becomes a scroller above the steps */
+:root{color-scheme:dark;
+--bg:#1D1D21;--bg2:#26262b;--txt:rgba(255,255,255,.8);--dim:rgba(255,255,255,.56);--white:#fff;--line:rgba(255,255,255,.12);
+--blue:#145FE4;--blue2:#5b93ff;--card:#ffffff;--cink:#303136;--cdim:#6b6d76;--cline:#e6e7eb;--cbg:#f5f6f8;
+--self:#18794e;--auto:#145FE4;--human:#a35200;--sec:#c4232f;
+--f:"Figtree","Helvetica Neue",Arial,system-ui,sans-serif}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--txt);font:16px/1.55 var(--f);overflow-x:clip;margin:0}
+a{color:var(--blue2)}
+:focus-visible{outline:2px solid var(--blue2);outline-offset:3px}
+p{margin:0}
+h1,h2,h3{margin:0;font-weight:300;color:var(--white);text-wrap:balance;letter-spacing:-.02em}
+h1{font-size:clamp(38px,5.4vw,64px);line-height:1.08}
+h2{font-size:clamp(30px,3.8vw,46px);line-height:1.12}
+h3{font-size:19px;font-weight:500;letter-spacing:-.01em;line-height:1.25}
+.band{padding-block:clamp(48px,7vw,104px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1160px;margin:0 auto;display:flex;flex-direction:column;gap:36px}
+.center{text-align:center;align-items:center}
+.kick{font-size:13px;font-weight:500;letter-spacing:.06em;text-transform:uppercase;color:var(--dim)}
+.lead{font-size:18px;max-width:56ch;color:var(--txt)}
+.pill{display:inline-flex;align-items:center;gap:8px;font:500 15px var(--f);padding:11px 20px;border-radius:9999px;background:var(--blue);color:#fff;text-decoration:none;border:0;cursor:pointer;white-space:nowrap}
+.pill:hover{background:#1150c4}
+.pill.light{background:#fff;color:#000}
+.pill.ghost{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.5)}
+.pill:disabled{opacity:.6;cursor:default}
+.row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+
+.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:rgba(29,29,33,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);padding-block:12px;padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:10}
+.top .in{max-width:1160px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:16px}
+.me{font-weight:600;color:#fff;font-size:16px;display:flex;align-items:center;gap:8px}
+.me i{width:26px;height:26px;border-radius:7px;background:#fff;color:#1D1D21;display:grid;place-items:center;font-style:normal;font-size:12px;font-weight:600}
+.top nav{display:flex;gap:22px;font-size:15px}
+.top nav a{color:var(--txt);text-decoration:none}
+.top nav a:hover{color:#fff}
+.top .pill{padding:8px 16px;font-size:14px}
+@media(max-width:760px){.top nav{display:none}}
+
+/* hero + app on gradient */
+.stage{margin-top:8px;border-radius:28px;padding:clamp(14px,3vw,40px);background:linear-gradient(180deg,#1D1D21 0%,#1a3f9a 38%,#145FE4 70%,#8fb4ff 100%)}
+.app{background:var(--card);color:var(--cink);border-radius:16px;overflow:hidden;box-shadow:0 30px 60px -30px rgba(0,0,0,.6);display:grid;grid-template-columns:300px minmax(0,1fr);min-height:600px}
+.side{border-right:1px solid var(--cline);background:var(--cbg);display:flex;flex-direction:column}
+.side .hd{padding:16px 16px 10px;display:flex;justify-content:space-between;align-items:baseline}
+.side .hd b{font-weight:600;font-size:15px}
+.side .hd span{font-size:13px;color:var(--cdim)}
+.tlist{display:flex;flex-direction:column;padding:0 8px 12px;gap:4px}
+.tk{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;gap:4px;padding:11px 12px;border-radius:10px;border:1px solid transparent}
+.tk:hover{background:#fff}
+.tk[aria-pressed=true]{background:#fff;border-color:var(--cline);box-shadow:0 2px 8px -4px rgba(0,0,0,.15)}
+.tk .t1{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:var(--cdim)}
+.tk .t2{font-size:15px;font-weight:500;line-height:1.3;color:var(--cink)}
+.tk .t3{display:flex;gap:6px;align-items:center;font-size:12px;color:var(--cdim)}
+.dot{width:8px;height:8px;border-radius:50%;display:inline-block;flex:none}
+.main{display:flex;flex-direction:column}
+.mh{padding:18px 22px;border-bottom:1px solid var(--cline);display:flex;justify-content:space-between;gap:14px;align-items:flex-start;flex-wrap:wrap}
+.mh .who{font-size:13px;color:var(--cdim)}
+.mh h3{color:var(--cink);font-size:20px;margin-top:2px}
+.mh blockquote{margin:8px 0 0;font-size:15px;color:#45474f;max-width:60ch}
+.route{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:600;padding:6px 12px;border-radius:9999px;color:#fff;white-space:nowrap}
+.steps{list-style:none;margin:0;padding:8px 22px 4px;display:flex;flex-direction:column}
+.step{display:grid;grid-template-columns:28px 150px minmax(0,1fr);gap:4px 14px;padding:13px 0;border-bottom:1px solid var(--cline);transition:opacity .25s}
+.step:last-child{border-bottom:0}
+.step .n{width:26px;height:26px;border-radius:50%;border:1.5px solid var(--cline);display:grid;place-items:center;font-size:12px;font-weight:600;color:var(--cdim)}
+.step.done .n{background:var(--blue);border-color:var(--blue);color:#fff}
+.step .k{font-size:14px;font-weight:600;color:var(--cink);padding-top:3px}
+.step .v{font-size:15px;color:#45474f;padding-top:2px}
+.step .v b{color:var(--cink);font-weight:600}
+.step.wait{opacity:.35}
+.tag{display:inline-block;font-size:11px;font-weight:600;letter-spacing:.03em;padding:2px 8px;border-radius:9999px;margin-right:6px;vertical-align:1px}
+.tag.ai{background:#e8effd;color:var(--blue)}
+.tag.hu{background:#fdf0e3;color:var(--human)}
+.mf{margin-top:auto;padding:14px 22px;border-top:1px solid var(--cline);display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;background:var(--cbg)}
+.mf span{font-size:13px;color:var(--cdim)}
+.mf .pill{padding:9px 16px;font-size:14px}
+.legend{display:flex;gap:18px;flex-wrap:wrap;justify-content:center;font-size:14px;color:#fff}
+.legend span{display:flex;align-items:center;gap:8px}
+@media(max-width:900px){
+ .app{grid-template-columns:1fr;min-height:0}
+ .side{border-right:0;border-bottom:1px solid var(--cline)}
+ .tlist{flex-direction:row;overflow-x:auto;scroll-snap-type:x mandatory;padding:0 12px 12px}
+ .tk{flex:0 0 230px;scroll-snap-align:start;background:#fff;border-color:var(--cline)}
+ .step{grid-template-columns:28px minmax(0,1fr)}
+ .step .v{grid-column:2}
+}
+
+/* rules */
+.cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.cardx{background:var(--bg2);border:1px solid var(--line);border-radius:16px;padding:22px;display:flex;flex-direction:column;gap:10px}
+.cardx p{font-size:15px;color:var(--dim)}
+.cardx .ic{width:34px;height:34px;border-radius:10px;background:rgba(20,95,228,.18);display:grid;place-items:center;color:var(--blue2);font-weight:600}
+@media(max-width:1000px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.cards{grid-template-columns:1fr}}
+
+/* repeats */
+.split{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:48px;align-items:center}
+.bars{background:var(--card);color:var(--cink);border-radius:16px;padding:22px;display:flex;flex-direction:column;gap:16px}
+.bars .bh{display:flex;justify-content:space-between;gap:10px;font-size:13px;color:var(--cdim)}
+.bar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;align-items:center}
+.bar .l{font-size:15px;font-weight:500}
+.bar .c{font-size:15px;font-weight:600;font-variant-numeric:tabular-nums}
+.bar .track{grid-column:1/-1;height:10px;border-radius:9999px;background:#eef0f3;overflow:hidden}
+.bar .fill{height:100%;border-radius:9999px;background:var(--blue)}
+.bar .fix{grid-column:1/-1;font-size:13px;color:var(--cdim)}
+@media(max-width:860px){.split{grid-template-columns:1fr}}
+
+/* why me */
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.stat{background:var(--bg2);border:1px solid var(--line);border-radius:16px;padding:22px;display:flex;flex-direction:column;gap:8px}
+.stat b{font-weight:300;font-size:clamp(40px,4.6vw,56px);line-height:1;color:#fff;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.stat span{font-size:15px;color:var(--dim)}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.honest{border-style:dashed}
+@media(max-width:820px){.stats,.two{grid-template-columns:1fr}}
+.close{background:linear-gradient(180deg,#1D1D21 0%,#145FE4 140%)}
+footer{border-top:1px solid var(--line);font-size:13px;color:var(--dim)}
+footer .wrap{flex-direction:row;justify-content:space-between;flex-wrap:wrap;gap:8px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+</head>
+<body>
+<div class="top">
+  <div class="in">
+    <span class="me"><i>KD</i>Ken Dekpor</span>
+    <nav aria-label="Sections"><a href="#demo">Playbook</a><a href="#rules">Rules</a><a href="#repeats">Root cause</a><a href="#me">Why me</a></nav>
+    <a class="pill" href="Ken-Dekpor-Resume.pdf">Resume</a>
+  </div>
+</div>
+
+<section class="band" id="demo" style="padding-bottom:40px">
+  <div class="wrap center">
+    <span class="kick">For the IT Support Engineer role at 1Password</span>
+    <h1>Every ticket closed fast,<br>and closed safely</h1>
+    <p class="lead">A working prototype of the AI-assisted triage playbook I'd build. Pick a ticket. AI drafts and gathers context; a person decides anything that touches identity or access.</p>
+    <div class="row"><a class="pill light" href="#app">Try the playbook</a><a class="pill ghost" href="Ken-Dekpor-Resume.pdf">View resume</a></div>
+  </div>
+  <div class="wrap" style="margin-top:36px">
+    <div class="stage" id="app">
+      <div class="app">
+        <aside class="side">
+          <div class="hd"><b>Support queue</b><span>Sample tickets</span></div>
+          <div class="tlist" id="tlist" role="list"></div>
+        </aside>
+        <section class="main" aria-live="polite">
+          <div class="mh">
+            <div><div class="who" id="who"></div><h3 id="ttl"></h3><blockquote id="msg"></blockquote></div>
+            <span class="route" id="route"></span>
+          </div>
+          <ol class="steps" id="steps"></ol>
+          <div class="mf"><span id="foot"></span><button class="pill" id="run" type="button">Run triage</button></div>
+        </section>
+      </div>
+      <div class="legend" style="margin-top:18px">
+        <span><i class="dot" style="background:#3fbf7f"></i>Self-serve</span>
+        <span><i class="dot" style="background:#9cc0ff"></i>Automate</span>
+        <span><i class="dot" style="background:#ffb366"></i>Human review</span>
+        <span><i class="dot" style="background:#ff7a85"></i>Security</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="rules">
+  <div class="wrap">
+    <div style="display:flex;flex-direction:column;gap:14px"><span class="kick">The rules behind it</span><h2>AI drafts. People decide.</h2><p class="lead" style="color:var(--dim)">The same principle 1Password applies to AI: a person is accountable at every consequential step.</p></div>
+    <div class="cards">
+      <div class="cardx"><span class="ic">1</span><h3>AI does the legwork</h3><p>It sorts the ticket, finds similar ones, pulls logs and drafts the reply and the guide.</p></div>
+      <div class="cardx"><span class="ic">2</span><h3>Identity resets stay human</h3><p>MFA resets and account recovery need a verified person every time. Never a workflow.</p></div>
+      <div class="cardx"><span class="ic">3</span><h3>Every change is reversible</h3><p>Automations record who approved, what ran and when, with a one-step undo.</p></div>
+      <div class="cardx"><span class="ic">4</span><h3>No secrets in prompts</h3><p>Passwords, tokens and personal data are stripped from a ticket before any AI tool sees it.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="repeats" style="background:var(--bg2)">
+  <div class="wrap">
+    <div class="split">
+      <div style="display:flex;flex-direction:column;gap:14px">
+        <span class="kick">Root cause, not repeat</span>
+        <h2>Fix the pattern, not just the ticket</h2>
+        <p class="lead" style="color:var(--dim)">Each week I'd look at what keeps coming back, fix the cause, and check the next week's numbers to see whether it worked.</p>
+      </div>
+      <div class="bars" id="bars"></div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="me">
+  <div class="wrap">
+    <div style="display:flex;flex-direction:column;gap:14px"><span class="kick">Why me</span><h2>I already run this kind of desk</h2><p class="lead" style="color:var(--dim)">I'm an IT Analyst on a hospital service desk, where every department depends on us and nothing waits.</p></div>
+    <div class="stats">
+      <div class="stat"><b>1,893</b><span>Work orders closed within an hour, Q1 2026</span></div>
+      <div class="stat"><b>80%</b><span>Resolved on first contact, across every department</span></div>
+      <div class="stat"><b>Daily</b><span>Accounts and access set up and removed, matched to role</span></div>
+    </div>
+    <div class="two">
+      <div class="cardx"><h3>I script the repeat work</h3><p>A PowerShell bulk account tool that builds names, groups and passwords from one sheet and logs every account it creates, plus a templated email sender the desk uses for new users.</p></div>
+      <div class="cardx honest"><h3>What I'd learn first</h3><p>My automation today is PowerShell and APIs. Workato, Tines and Console would be new tools for me. The work behind them, triggers, approvals and logs, is the same.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="band close">
+  <div class="wrap center">
+    <h2>Let's make secure tech easier to use</h2>
+    <p class="lead">I'm applying for the IT Support Engineer role and would welcome a conversation.</p>
+    <div class="row"><a class="pill light" href="https://www.linkedin.com/in/kendekpor/">Message me on LinkedIn</a><a class="pill ghost" href="Ken-Dekpor-Resume.pdf">View resume</a></div>
+    <span style="font-size:14px;color:var(--dim)">linkedin.com/in/kendekpor</span>
+  </div>
+</section>
+
+<footer class="band" style="padding-block:20px">
+  <div class="wrap"><span>Prepared by Ken Elorm Dekpor</span><span>Personal project, not affiliated with 1Password. Tickets and numbers in the demo are examples.</span></div>
+</footer>
+
+<script>
+{
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const ROUTE={self:["Self-serve","#18794e"],auto:["Automate","#145FE4"],human:["Human review","#a35200"],sec:["Security","#c4232f"]};
+const DOT={self:"#3fbf7f",auto:"#5b93ff",human:"#e8892e",sec:"#e5484d"};
+const T=[
+ {id:"T-1041",who:"Maya · Sales",ago:"4 min",title:"Locked out after getting a new phone",msg:"New phone today and my authenticator didn't come over. Can't get into anything.",route:"human",
+  s:[["Classify","<b>Identity · MFA</b>. Blocked from all work, so P2 with a 1-hour target."],
+     ["Check risk","<b>High.</b> A second-factor reset is a classic takeover path. No automation allowed."],
+     ["Match knowledge","Guide: <b>Moving two-factor to a new phone</b>. Too late for this one, useful for next time."],
+     ["Decide","<span class='tag hu'>Human</span>Verify identity on a video call with ID before any reset."],
+     ["Act and log","<span class='tag ai'>AI</span>Pulled recent sign-in attempts and drafted the reply. <span class='tag hu'>Ken</span>Verified, reset, confirmed sign-in. Logged with reason."],
+     ["Learn","Third new-phone lockout this month. Add a phone-switch step to the device guide."]],
+  foot:"Identity work never runs on autopilot."},
+ {id:"T-1042",who:"Leo · Design",ago:"12 min",title:"Need Figma for a design review",msg:"Joining the brand review tomorrow, can I get Figma?",route:"auto",
+  s:[["Classify","<b>Access request · SaaS</b>. Not blocking today, so 1 business day."],
+     ["Check risk","<b>Low.</b> A standard app in the catalog for this role."],
+     ["Match knowledge","Catalog item: <b>Figma, design viewer</b>, granted through a group."],
+     ["Decide","<span class='tag hu'>Manager</span>Approves in the Slack thread, then the workflow runs."],
+     ["Act and log","<span class='tag ai'>Workflow</span>Added to group figma-viewers. Logged with approver and time. Undo removes the group."],
+     ["Learn","Nine of these this week. Make it a one-click catalog request."]],
+  foot:"Approved, granted, logged and reversible."},
+ {id:"T-1043",who:"Priya · Finance",ago:"18 min",title:"Email asking me to re-enter my password",msg:"Got an IT email saying my session expired with a link to log in again. Is this real?",route:"sec",
+  s:[["Classify","<b>Possible phishing.</b> Act immediately."],
+     ["Check risk","<b>High.</b> Credential theft attempt. Don't troubleshoot it as a normal ticket."],
+     ["Match knowledge","Runbook: <b>Report a suspicious email</b>."],
+     ["Decide","<span class='tag hu'>Security</span>Hand to Security with the original message and headers."],
+     ["Act and log","<span class='tag ai'>AI</span>Flagged the wording and drafted \"don't click, we've got it.\" <span class='tag hu'>Ken</span>Sent the reply, escalated, asked if anyone else got it."],
+     ["Learn","Security decides on blocking and alerts. IT tracks the follow-up."]],
+  foot:"Escalated with context in under five minutes."},
+ {id:"T-1044",who:"Sam · Engineering",ago:"26 min",title:"Laptop slow and fan loud since this morning",msg:"Everything is crawling and the fan is going nonstop.",route:"self",
+  s:[["Classify","<b>Device · performance</b>. Working but slowed, so 4-hour target."],
+     ["Check risk","<b>Low.</b> No access or data involved."],
+     ["Match knowledge","Guide: <b>Finish the pending OS update and restart</b>. 92% match."],
+     ["Decide","<span class='tag ai'>AI</span>Sends the guide. If it's still slow tomorrow, a hardware check is booked."],
+     ["Act and log","<span class='tag hu'>Ken</span>Confirmed in device management that the update was stuck at 80%."],
+     ["Learn","Six tickets this week from the same update. Push a restart reminder to everyone affected."]],
+  foot:"Solved by a guide, confirmed by data."},
+ {id:"T-1045",who:"Ana · Support",ago:"41 min",title:"Zoom audio cuts out every afternoon",msg:"Calls are fine in the morning, then audio drops after lunch. Every day.",route:"human",
+  s:[["Classify","<b>Software · calls</b>. Intermittent, 4-hour target."],
+     ["Check risk","<b>Low.</b> No access change needed."],
+     ["Match knowledge","<b>No guide yet.</b> New problem."],
+     ["Decide","<span class='tag hu'>Human</span>Troubleshoot live: same time daily points to network or power settings."],
+     ["Act and log","<span class='tag hu'>Ken</span>Found a sleep setting on the dock. <span class='tag ai'>AI</span>Drafted a guide from my notes; I tested it before publishing."],
+     ["Learn","New guide in the knowledge base. Watch for repeats next week."]],
+  foot:"A new fix becomes a new guide."},
+ {id:"T-1046",who:"Jo · Marketing",ago:"1 hr",title:"Lost the team drive after moving teams",msg:"Moved to Growth on Monday and can't open the shared drive anymore.",route:"human",
+  s:[["Classify","<b>Access · groups</b>. Partly blocked, same-day target."],
+     ["Check risk","<b>Medium.</b> The move changes what Jo should and shouldn't see."],
+     ["Match knowledge","Checklist: <b>Team move access review</b>."],
+     ["Decide","<span class='tag hu'>Human</span>Confirm with both managers what to add and what to remove."],
+     ["Act and log","<span class='tag ai'>AI</span>Compared old and new group lists. <span class='tag hu'>Ken</span>Applied the agreed changes and removed old access."],
+     ["Learn","Team moves need the same care as joiners and leavers. Add them to the access checklist."]],
+  foot:"Access added, and old access removed."}
+];
+const list=document.getElementById("tlist");
+list.innerHTML=T.map((t,i)=>`<button class="tk" type="button" role="listitem" data-i="${i}"><span class="t1"><span>${esc(t.id)}</span><span>${esc(t.ago)}</span></span><span class="t2">${esc(t.title)}</span><span class="t3"><i class="dot" style="background:${DOT[t.route]}"></i>${esc(ROUTE[t.route][0])} · ${esc(t.who)}</span></button>`).join("");
+const who=document.getElementById("who"),ttl=document.getElementById("ttl"),msg=document.getElementById("msg"),route=document.getElementById("route"),steps=document.getElementById("steps"),foot=document.getElementById("foot"),run=document.getElementById("run");
+let cur=0,timer=null;
+function show(i,all=true){
+  cur=i;clearInterval(timer);timer=null;run.disabled=false;run.textContent="Run triage";
+  list.querySelectorAll(".tk").forEach(b=>b.setAttribute("aria-pressed",b.dataset.i==i?"true":"false"));
+  const t=T[i];
+  who.textContent=t.id+" · "+t.who;ttl.textContent=t.title;msg.textContent="“"+t.msg+"”";
+  route.textContent=ROUTE[t.route][0];route.style.background=ROUTE[t.route][1];
+  steps.innerHTML=t.s.map((s,k)=>`<li class="step ${all?"done":"wait"}"><span class="n">${k+1}</span><span class="k">${esc(s[0])}</span><span class="v">${s[1]}</span></li>`).join("");
+  foot.textContent=t.foot;
+}
+list.addEventListener("click",e=>{const b=e.target.closest(".tk");if(b)show(+b.dataset.i)});
+run.addEventListener("click",()=>{
+  show(cur,false);run.disabled=true;let k=0;const els=steps.querySelectorAll(".step");
+  const slow=matchMedia("(prefers-reduced-motion: reduce)").matches?250:700;
+  timer=setInterval(()=>{
+    if(k>=els.length){clearInterval(timer);timer=null;run.disabled=false;run.textContent="Run again";return}
+    els[k].classList.remove("wait");els[k].classList.add("done");k++;
+  },slow);
+});
+show(0);
+
+const R=[["Slow after the latest OS update",6,"Fix: restart reminder pushed to affected laptops"],["App access requests",9,"Fix: one-click catalog requests with manager approval"],["New-phone MFA lockouts",3,"Fix: phone-switch step added to the device guide"],["Afternoon call audio drops",4,"Fix: dock sleep setting changed, guide published"]];
+const max=Math.max(...R.map(r=>r[1]));
+document.getElementById("bars").innerHTML=`<div class="bh"><span>Repeat tickets this week, by cause</span><span>Sample data</span></div>`+R.map(r=>`<div class="bar"><span class="l">${esc(r[0])}</span><span class="c">${r[1]}</span><div class="track"><div class="fill" style="width:${(r[1]/max*100).toFixed(0)}%"></div></div><span class="fix">${esc(r[2])}</span></div>`).join("");
+}
+</script>
+
+<script data-goatcounter="https://kendekpor.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+</body>
+</html>
